@@ -12,8 +12,9 @@ jobs:
         run: |
           pip install gdown
           gdown "1_WvT8AvH3ULWWTxeVrQtVMxNWJYJAXkV" -O download.bin
-          # If it's a zip, extract it; otherwise treat it as the exe
-          if ((Get-Content download.bin -Encoding Byte -TotalCount 2) -join "," -eq "80,75") {
+          $bytes = [System.IO.File]::ReadAllBytes("download.bin")
+          # "PK" header = zip file
+          if ($bytes[0] -eq 80 -and $bytes[1] -eq 75) {
             Rename-Item download.bin download.zip
             Expand-Archive download.zip -DestinationPath app
           } else {
