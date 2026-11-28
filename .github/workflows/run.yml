@@ -1,0 +1,46 @@
+name: Run EXE and Screenshot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: windows-latest
+    steps:
+      - name: Download from Google Drive
+        shell: pwsh
+        run: |
+          pip install gdown
+          gdown "1_WvT8AvH3ULWWTxeVrQtVMxNWJYJAXkV" -O download.bin
+          # If it's a zip, extract it; otherwise treat it as the exe
+          if ((Get-Content download.bin -Encoding Byte -TotalCount 2) -join "," -eq "80,75") {
+            Rename-Item download.bin download.zip
+            Expand-Archive download.zip -DestinationPath app
+          } else {
+            New-Item -ItemType Directory app | Out-Null
+            Move-Item download.bin app\app.exe
+          }
+          Get-ChildItem app -Recurse -Filter *.exe
+
+      - name: Run the EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem app -Recurse -Filter *.exe | Select-Object -First 1
+          Start-Process $exe.FullName -WorkingDirectory $exe.DirectoryName
+          Start-Sleep -Seconds 15
+
+      - name: Take screenshot
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+          $bmp.Save("screenshot.png")
+
+      - name: Upload screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: screenshot.png
