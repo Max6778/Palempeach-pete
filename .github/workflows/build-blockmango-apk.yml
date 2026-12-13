@@ -117,6 +117,7 @@ jobs:
             "$ROOT/dev/client/ApkBuild/jni/Application.mk"; do
             sed -i 's/\r$//' "$APP_MK"
             sed -i 's/-std=c++11/-std=c++17/g' "$APP_MK"
+            sed -i '/APP_CPPFLAGS.*-std=c++17/s/$/ -D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR/' "$APP_MK"
             sed -i 's/APP_STL := gnustl_static/APP_STL := c++_shared/' "$APP_MK"
           done
           printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
