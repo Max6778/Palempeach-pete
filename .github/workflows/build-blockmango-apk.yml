@@ -56,6 +56,8 @@ jobs:
           export NDK17="$ANDROID_HOME/ndk/17.2.4988734"
           test -x "$NDK17/ndk-build"
           printf '%s\n' '#!/usr/bin/env bash' 'echo "Using bundled engine-core source."' > pullcore.sh
+          # Native shared library is built separately with CMake below.
+          sed -i '/^# build libMineCraft$/,/^fi$/d' linuxBuild
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
           ROOT="$GITHUB_WORKSPACE/engine-10068"
@@ -73,6 +75,10 @@ jobs:
           copy_static_outputs "$ROOT/engine-core/dev/engine/NDKBuild/obj/local/$ANDROID_ABI" "$ROOT/engine-core/dev/engine/Bin/release/$ANDROID_ABI"
           copy_static_outputs "$ROOT/dev/logic/ApkBuild/obj/local/$ANDROID_ABI" "$ROOT/dev/logic/Bin/release/$ANDROID_ABI"
           copy_static_outputs "$ROOT/dev/client/ApkBuild/obj/local/$ANDROID_ABI" "$ROOT/dev/client/Bin/release/$ANDROID_ABI"
+          APP="$ROOT/dev/client/Shells/Android/Blockmango/app"
+          mkdir -p "$APP/libs/$ANDROID_ABI"
+          cp "$APP/other/$ANDROID_ABI"/*.so "$APP/libs/$ANDROID_ABI/"
+          cp "$APP/mtp/$ANDROID_ABI"/*.so "$APP/libs/$ANDROID_ABI/"
 
       - name: Build BlockMan with CMake
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
