@@ -58,6 +58,21 @@ jobs:
           printf '%s\n' '#!/usr/bin/env bash' 'echo "Using bundled engine-core source."' > pullcore.sh
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
+          ROOT="$GITHUB_WORKSPACE/engine-10068"
+          copy_static_outputs() {
+            source_dir="$1"
+            destination_dir="$2"
+            compgen -G "$source_dir/*.a" >/dev/null || {
+              echo "No static libraries found in $source_dir"
+              exit 1
+            }
+            mkdir -p "$destination_dir"
+            cp "$source_dir"/*.a "$destination_dir/"
+          }
+          copy_static_outputs "$ROOT/engine-core/dev/libraries/ApkBuild/obj/local/$ANDROID_ABI" "$ROOT/engine-core/dev/libraries/build/lib/release/$ANDROID_ABI"
+          copy_static_outputs "$ROOT/engine-core/dev/engine/NDKBuild/obj/local/$ANDROID_ABI" "$ROOT/engine-core/dev/engine/Bin/release/$ANDROID_ABI"
+          copy_static_outputs "$ROOT/dev/logic/ApkBuild/obj/local/$ANDROID_ABI" "$ROOT/dev/logic/Bin/release/$ANDROID_ABI"
+          copy_static_outputs "$ROOT/dev/client/ApkBuild/obj/local/$ANDROID_ABI" "$ROOT/dev/client/Bin/release/$ANDROID_ABI"
 
       - name: Build BlockMan with CMake
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
