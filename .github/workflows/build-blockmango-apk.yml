@@ -1,7 +1,6 @@
 name: Build Blockmango Android APK (CMake)
 
-on:
-  workflow_dispatch:
+on: [workflow_dispatch]
 
 permissions:
   contents: write
