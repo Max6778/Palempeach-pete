@@ -103,6 +103,16 @@ jobs:
             sed -i 's/-std=c++11/-std=c++17/g' "$APP_MK"
           done
           printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("engine-10068/engine-core/dev/engine/Src/Core/Std/cpp14/utility.h")
+          text = path.read_text(encoding="utf-8-sig")
+          old = "\\nnamespace std {\\n\\tusing CPP14_UTILITY_DETAIL::integer_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::index_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::make_integer_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::make_index_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::index_sequence_for;\\n}\\n"
+          if old not in text:
+              raise SystemExit("Could not locate legacy std utility aliases")
+          text = text.replace(old, "\\n#if __cplusplus < 201402L" + old + "#endif\\n")
+          path.write_text(text)
+          PY
           sed -i 's/register int/int/g' "$ROOT/engine-core/dev/engine/Src/Core/Math/LordMath.h"
           find "$ROOT/engine-core/dev/engine/Src" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) \
