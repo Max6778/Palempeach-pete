@@ -46,7 +46,12 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --pattern "engine-10068.zip" \
             --dir source
-          unzip -q source/engine-10068.zip
+          unzip_status=0
+          unzip -q source/engine-10068.zip || unzip_status=$?
+          if [ "$unzip_status" -gt 1 ]; then
+            echo "unzip failed with status $unzip_status"
+            exit "$unzip_status"
+          fi
           test -f engine-10068/dev/client/Shells/Android/Blockmango/app/CMakeLists.txt
           test -d engine-10068/engine-core/dev
 
