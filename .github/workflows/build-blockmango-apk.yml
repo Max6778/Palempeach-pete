@@ -99,11 +99,11 @@ jobs:
             sed -i 's/\r$//' "$APP_MK"
             sed -i 's/-std=c++11/-std=c++17/g' "$APP_MK"
           done
-          printf '%s\\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
+          printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
           sed -i 's/register int/int/g' "$ROOT/engine-core/dev/engine/Src/Core/Math/LordMath.h"
           find "$ROOT/engine-core/dev/engine/Src" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) \
-            -exec sed -i 's/\\bregister\\b//g' {} +
+            -exec sed -i 's/\bregister\b//g' {} +
           # The Windows-authored headers use backslashes in #include paths,
           # which Clang on Linux interprets as literal filename characters.
           find "$ROOT/engine-core" "$ROOT/dev" -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) -exec sed -i '/^[[:space:]]*#[[:space:]]*include/s|\\|/|g' {} +
