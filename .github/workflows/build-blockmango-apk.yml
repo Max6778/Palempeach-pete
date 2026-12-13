@@ -62,16 +62,17 @@ jobs:
 
       - name: Restore native object cache
         id: native-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: engine-10068/**/obj/local/armeabi-v7a/
-          key: blockmango-native-${{ runner.os }}-${{ hashFiles('source/engine-10068.zip', '.github/workflows/build-blockmango-apk.yml') }}
-          save-always: true
+          key: blockmango-native-${{ runner.os }}-armeabi-v7a-ndk17-cxx17-release-compat-v2-${{ hashFiles('source/engine-10068.zip') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            blockmango-native-${{ runner.os }}-armeabi-v7a-ndk17-cxx17-release-compat-v2-${{ hashFiles('source/engine-10068.zip') }}-
 
       - name: Build packaged native dependencies
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
         env:
-          NATIVE_CACHE_HIT: ${{ steps.native-cache.outputs.cache-hit }}
+          NATIVE_CACHE_RESTORED: ${{ steps.native-cache.outputs.cache-matched-key != '' }}
         run: |
           # The source archive already contains engine-core; avoid the legacy
           # private GitLab fetch that pullcore.sh normally performs.
@@ -84,6 +85,9 @@ jobs:
           sed -i 's/\r$//' linuxBuild
           sed -i '/^# build libGameClient$/,/^fi$/s/-j2/-j1/' linuxBuild
           ROOT="$GITHUB_WORKSPACE/engine-10068"
+          SERIALIZER="$ROOT/dev/logic/Src/Network/protocol/Serializer.h"
+          sed -i 's/std::make_unsigned_t<T>/typename std::make_unsigned<T>::type/g' "$SERIALIZER"
+          sed -i 's/std::make_unique<char\[\]>(stringLen)/std::unique_ptr<char[]>(new char[stringLen])/g' "$SERIALIZER"
           sed -i '/#include <stdexcept>/i #include <string>' "$ROOT/engine-core/dev/engine/Src/Core/Std/cpp17/string_view.h"
           python3 - <<'PY'
           from pathlib import Path
@@ -138,11 +142,18 @@ jobs:
           if [ ! -e "$ROOT/engine-core/dev/client" ]; then
             ln -s "$ROOT/dev/client" "$ROOT/engine-core/dev/client"
           fi
-          if [ "$NATIVE_CACHE_HIT" != "true" ]; then
+          if [ "$NATIVE_CACHE_RESTORED" != "true" ]; then
             find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           fi
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
+
+      - name: Save native object cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: engine-10068/**/obj/local/armeabi-v7a/
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           copy_static_outputs() {
             source_dir="$1"
