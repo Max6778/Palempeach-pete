@@ -89,6 +89,7 @@ jobs:
           # Engine core logging refers to the shared logic threading headers.
           cp "$ROOT/dev/logic/Src/Util"/UThread*.h "$ROOT/engine-core/dev/engine/Src/Core/Util/"
           sed -i '/using NativeHandle = BLOCKMAN::function_traits/s/=.*/= std::thread::native_handle_type;/' "$ROOT/engine-core/dev/engine/Src/Core/Util/UThreadBase.h"
+          sed -i '/using NativeHandle = BLOCKMAN::function_traits/s/=.*/= std::thread::native_handle_type;/' "$ROOT/dev/logic/Src/Util/UThreadBase.h"
           sed -i 's/#if __cplusplus < 201402L/#if 1/' "$ROOT/engine-core/dev/engine/Src/Core/Std/cpp17/shared_mutex.h"
           cp "$ROOT/dev/logic/Src/Util/ChecksumUtil.h" "$ROOT/engine-core/dev/engine/Src/Core/Util/"
           mkdir -p "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits"
