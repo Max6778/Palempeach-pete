@@ -114,6 +114,7 @@ jobs:
           if [ ! -e "$ROOT/engine-core/dev/client" ]; then
             ln -s "$ROOT/dev/client" "$ROOT/engine-core/dev/client"
           fi
+          find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
           ROOT="$GITHUB_WORKSPACE/engine-10068"
