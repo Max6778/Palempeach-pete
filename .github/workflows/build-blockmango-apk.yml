@@ -129,7 +129,7 @@ jobs:
           fi
           find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           set -o pipefail
-          bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
+          bash ./linuxBuild -i "$ANDROID_ABI" -t 1 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           copy_static_outputs() {
             source_dir="$1"
