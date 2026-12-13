@@ -107,10 +107,11 @@ jobs:
           from pathlib import Path
           path = Path("engine-10068/engine-core/dev/engine/Src/Core/Std/cpp14/utility.h")
           text = path.read_text(encoding="utf-8-sig")
-          old = "\\nnamespace std {\\n\\tusing CPP14_UTILITY_DETAIL::integer_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::index_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::make_integer_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::make_index_sequence;\\n\\tusing CPP14_UTILITY_DETAIL::index_sequence_for;\\n}\\n"
-          if old not in text:
+          start = text.rfind("\\nnamespace std {")
+          end = text.rfind("\\n#endif")
+          if start < 0 or end < start:
               raise SystemExit("Could not locate legacy std utility aliases")
-          text = text.replace(old, "\\n#if __cplusplus < 201402L" + old + "#endif\\n")
+          text = text[:start] + "\\n#if __cplusplus < 201402L" + text[start:end] + "\\n#endif" + text[end:]
           path.write_text(text)
           PY
           sed -i 's/register int/int/g' "$ROOT/engine-core/dev/engine/Src/Core/Math/LordMath.h"
