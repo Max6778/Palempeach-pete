@@ -134,6 +134,14 @@ jobs:
           path.write_text(text)
           PY
           sed -i 's/register int/int/g' "$ROOT/engine-core/dev/engine/Src/Core/Math/LordMath.h"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          path = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068/engine-core/dev/libraries/src/android/zip/zip.h"
+          text = path.read_text(encoding="utf-8-sig")
+          text = text.replace("#ifndef _WIN32\\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))", "#ifdef _WIN32\\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))")
+          path.write_text(text)
+          PY
           find "$ROOT/engine-core/dev" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) \
             -exec sed -i 's/\bregister\b//g' {} +
