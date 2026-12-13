@@ -105,7 +105,8 @@ jobs:
           printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
           python3 - <<'PY'
           from pathlib import Path
-          path = Path("engine-10068/engine-core/dev/engine/Src/Core/Std/cpp14/utility.h")
+          import os
+          path = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068/engine-core/dev/engine/Src/Core/Std/cpp14/utility.h"
           text = path.read_text(encoding="utf-8-sig")
           start = text.rfind("\nnamespace std {")
           end = text.rfind("\n#endif")
