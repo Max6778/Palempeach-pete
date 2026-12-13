@@ -139,7 +139,7 @@ jobs:
           import os
           path = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068/dev/client/ApkBuild/jni/Android.mk"
           text = path.read_text(encoding="utf-8-sig")
-          text = text.replace("$(foreach d, $(wildcard $1*), $(call rwildcard, $d/, $2))", "$(foreach d, $(wildcard $1*/), $(call rwildcard, $d, $2))")
+          text = text.replace("GAMECLIENT_SRC_FILES := $(call rwildcard, $(LOCAL_PATH)/../../Src/, *.cpp)", "GAMECLIENT_SRC_FILES := $(shell find $(LOCAL_PATH)/../../Src -type f -name '*.cpp')")
           path.write_text(text)
           PY
           python3 - <<'PY'
