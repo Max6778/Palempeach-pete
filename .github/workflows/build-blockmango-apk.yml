@@ -147,6 +147,9 @@ jobs:
           if [ ! -e "$ROOT/client" ]; then
             ln -s "$ROOT/dev/client" "$ROOT/client"
           fi
+          if [ ! -e "$ROOT/engine-core/client" ]; then
+            ln -s "$ROOT/dev/client" "$ROOT/engine-core/client"
+          fi
           if [ "$NATIVE_CACHE_RESTORED" != "true" ]; then
             find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           fi
