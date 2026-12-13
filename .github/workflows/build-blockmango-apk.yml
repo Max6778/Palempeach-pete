@@ -166,6 +166,13 @@ jobs:
           if [ "$NATIVE_CACHE_RESTORED" != "true" ]; then
             find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           fi
+          GAMECLIENT_OBJS="$ROOT/dev/client/ApkBuild/obj/local/$ANDROID_ABI/objs/GameClient"
+          if [ -d "$GAMECLIENT_OBJS" ]; then
+            find "$GAMECLIENT_OBJS" -type f -name '*.d' -delete
+          fi
+          echo "GameClient sources: $(find "$ROOT/dev/client/Src" -type f -name '*.cpp' | wc -l)"
+          echo "Cleared cached GameClient dependency files before NDK make."
+          grep 'GAMECLIENT_SRC_FILES :=' "$ROOT/dev/client/ApkBuild/jni/Android.mk"
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
 
