@@ -65,6 +65,7 @@ jobs:
           printf '%s\n' '#!/usr/bin/env bash' 'echo "Using bundled engine-core source."' > pullcore.sh
           # Native shared library is built separately with CMake below.
           sed -i '/^# build libMineCraft$/,/^fi$/d' linuxBuild
+          sed -i 's/\r$//' linuxBuild
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
           ROOT="$GITHUB_WORKSPACE/engine-10068"
