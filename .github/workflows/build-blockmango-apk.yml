@@ -139,7 +139,7 @@ jobs:
           import os
           path = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068/engine-core/dev/libraries/src/android/zip/zip.h"
           text = path.read_text(encoding="utf-8-sig")
-          text = text.replace("#ifndef _WIN32\\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))", "#ifdef _WIN32\\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))")
+          text = text.replace("#ifndef _WIN32\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))", "#ifdef _WIN32\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))")
           path.write_text(text)
           PY
           find "$ROOT/engine-core/dev" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
