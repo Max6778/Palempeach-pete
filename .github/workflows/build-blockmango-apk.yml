@@ -81,8 +81,8 @@ jobs:
           # Native shared library is built separately with CMake below.
           sed -i '/^# build libMineCraft$/,/^fi$/d' linuxBuild
           sed -i 's/-j6/-j2/g' linuxBuild
-          sed -i '/^# build libGameClient$/,/^fi$/s/-j2/-j1/' linuxBuild
           sed -i 's/\r$//' linuxBuild
+          sed -i '/^# build libGameClient$/,/^fi$/s/-j2/-j1/' linuxBuild
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           sed -i '/#include <stdexcept>/i #include <string>' "$ROOT/engine-core/dev/engine/Src/Core/Std/cpp17/string_view.h"
           python3 - <<'PY'
