@@ -97,8 +97,9 @@ jobs:
             "$ROOT/dev/logic/ApkBuild/jni/Application.mk" \
             "$ROOT/dev/client/ApkBuild/jni/Application.mk"; do
             sed -i 's/\r$//' "$APP_MK"
-            sed -i 's/-std=c++11/-std=c++14/g' "$APP_MK"
+            sed -i 's/-std=c++11/-std=c++17/g' "$APP_MK"
           done
+          printf '%s\\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
           # The Windows-authored headers use backslashes in #include paths,
           # which Clang on Linux interprets as literal filename characters.
           find "$ROOT/engine-core" "$ROOT/dev" -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) -exec sed -i '/^[[:space:]]*#[[:space:]]*include/s|\\|/|g' {} +
