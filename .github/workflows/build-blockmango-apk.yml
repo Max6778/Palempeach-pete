@@ -13,7 +13,6 @@ jobs:
     env:
       SOURCE_RELEASE: blockmango-source-1
       ANDROID_ABI: armeabi-v7a
-      NDK17: ${{ env.ANDROID_HOME }}/ndk/17.2.4988734
 
     steps:
       - name: Check out workflow helpers
@@ -54,6 +53,8 @@ jobs:
         run: |
           # The source archive already contains engine-core; avoid the legacy
           # private GitLab fetch that pullcore.sh normally performs.
+          export NDK17="$ANDROID_HOME/ndk/17.2.4988734"
+          test -x "$NDK17/ndk-build"
           printf '%s\n' '#!/usr/bin/env bash' 'echo "Using bundled engine-core source."' > pullcore.sh
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
@@ -61,6 +62,7 @@ jobs:
       - name: Build BlockMan with CMake
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
         run: |
+          export NDK17="$ANDROID_HOME/ndk/17.2.4988734"
           cmake -S app -B app/build/cmake \
             -DCMAKE_TOOLCHAIN_FILE="$NDK17/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI="$ANDROID_ABI" \
