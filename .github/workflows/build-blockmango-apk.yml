@@ -76,6 +76,7 @@ jobs:
           cp "$ROOT/dev/logic/Src/Util"/UThread*.h "$ROOT/engine-core/dev/engine/Src/Core/Util/"
           mkdir -p "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits"
           cp "$ROOT/dev/logic/Src/TypeTraits/"*.h "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits/"
+          cp "$ROOT/engine-core/dev/libraries/src/android/lua/"{lua.h,luaconf.h,lauxlib.h,lualib.h} "$ROOT/engine-core/dev/engine/Src/Core/"
           # The Windows-authored headers use backslashes in #include paths,
           # which Clang on Linux interprets as literal filename characters.
           find "$ROOT/engine-core" "$ROOT/dev" -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) -exec sed -i '/^[[:space:]]*#[[:space:]]*include/s|\\|/|g' {} +
