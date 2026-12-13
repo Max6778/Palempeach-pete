@@ -64,9 +64,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: engine-10068/**/obj/local/armeabi-v7a/
-          key: blockmango-native-${{ runner.os }}-armeabi-v7a-ndk17-cxx17-release-compat-v2-${{ hashFiles('source/engine-10068.zip') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: blockmango-native-${{ runner.os }}-armeabi-v7a-ndk17-cxx17-release-compat-v3-${{ hashFiles('source/engine-10068.zip') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            blockmango-native-${{ runner.os }}-armeabi-v7a-ndk17-cxx17-release-compat-v2-${{ hashFiles('source/engine-10068.zip') }}-
+            blockmango-native-${{ runner.os }}-armeabi-v7a-ndk17-cxx17-release-compat-v3-${{ hashFiles('source/engine-10068.zip') }}-
 
       - name: Build packaged native dependencies
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
@@ -79,9 +79,9 @@ jobs:
           test -x "$NDK17/ndk-build"
           printf '%s\n' '#!/usr/bin/env bash' 'echo "Using bundled engine-core source."' > pullcore.sh
           # Native shared library is built separately with CMake below.
+          sed -i 's/\r$//' linuxBuild
           sed -i '/^# build libMineCraft$/,/^fi$/d' linuxBuild
           sed -i 's/-j6/-j2/g' linuxBuild
-          sed -i 's/\r$//' linuxBuild
           sed -i '/^# build libGameClient$/,/^fi$/s/-j2/-j1/' linuxBuild
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           SERIALIZER="$ROOT/dev/logic/Src/Network/protocol/Serializer.h"
@@ -111,11 +111,13 @@ jobs:
           cp "$ROOT/dev/logic/Src/TypeTraits/"*.h "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits/"
           cp "$ROOT/engine-core/dev/libraries/src/android/lua/"{lua.h,luaconf.h,lauxlib.h,lualib.h} "$ROOT/engine-core/dev/engine/Src/Core/"
           for APP_MK in \
+            "$ROOT/engine-core/dev/libraries/ApkBuild/jni/Application.mk" \
             "$ROOT/engine-core/dev/engine/NDKBuild/jni/Application.mk" \
             "$ROOT/dev/logic/ApkBuild/jni/Application.mk" \
             "$ROOT/dev/client/ApkBuild/jni/Application.mk"; do
             sed -i 's/\r$//' "$APP_MK"
             sed -i 's/-std=c++11/-std=c++17/g' "$APP_MK"
+            sed -i 's/APP_STL := gnustl_static/APP_STL := c++_shared/' "$APP_MK"
           done
           printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
           python3 - <<'PY'
@@ -182,7 +184,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$NDK17/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI="$ANDROID_ABI" \
             -DANDROID_PLATFORM=android-15 \
-            -DANDROID_STL=gnustl_shared \
+            -DANDROID_STL=c++_shared \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/engine-10068/dev/client/Shells/Android/Blockmango/app/libs/$ANDROID_ABI"
           cmake --build app/build/cmake --target BlockMan -- -j2
