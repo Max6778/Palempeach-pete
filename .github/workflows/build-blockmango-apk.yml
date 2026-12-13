@@ -73,8 +73,7 @@ jobs:
           sed -i 's/\r$//' linuxBuild
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           # Engine core logging refers to the shared logic threading headers.
-          cp "$ROOT/dev/logic/Src/Util/UThread.h" "$ROOT/engine-core/dev/engine/Src/Core/Util/"
-          cp "$ROOT/dev/logic/Src/Util/UThreadLinux.h" "$ROOT/engine-core/dev/engine/Src/Core/Util/"
+          cp "$ROOT/dev/logic/Src/Util"/UThread*.h "$ROOT/engine-core/dev/engine/Src/Core/Util/"
           # The Windows-authored headers use backslashes in #include paths,
           # which Clang on Linux interprets as literal filename characters.
           find "$ROOT/engine-core" "$ROOT/dev" -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) -exec sed -i '/^[[:space:]]*#[[:space:]]*include/s|\\|/|g' {} +
