@@ -73,7 +73,8 @@ jobs:
           sed -i 's/\r$//' linuxBuild
           python3 - <<'PY'
           from pathlib import Path
-          source = Path("$ROOT/engine-core/dev/engine/Src/Core/Resource/FileResourceManager.cpp")
+          import os
+          source = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068/engine-core/dev/engine/Src/Core/Resource/FileResourceManager.cpp"
           text = source.read_text(encoding="utf-8-sig")
           signature = "\tbool FileResourceManager::ResourceExistInZip("
           start = text.index(signature)
