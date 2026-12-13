@@ -60,8 +60,18 @@ jobs:
           test -f engine-10068/dev/client/Shells/Android/Blockmango/app/CMakeLists.txt
           test -d engine-10068/engine-core/dev
 
+      - name: Restore native object cache
+        id: native-cache
+        uses: actions/cache@v4
+        with:
+          path: engine-10068/**/obj/local/armeabi-v7a/
+          key: blockmango-native-${{ runner.os }}-${{ hashFiles('source/engine-10068.zip', '.github/workflows/build-blockmango-apk.yml') }}
+          save-always: true
+
       - name: Build packaged native dependencies
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
+        env:
+          NATIVE_CACHE_HIT: ${{ steps.native-cache.outputs.cache-hit }}
         run: |
           # The source archive already contains engine-core; avoid the legacy
           # private GitLab fetch that pullcore.sh normally performs.
@@ -127,7 +137,9 @@ jobs:
           if [ ! -e "$ROOT/engine-core/dev/client" ]; then
             ln -s "$ROOT/dev/client" "$ROOT/engine-core/dev/client"
           fi
-          find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
+          if [ "$NATIVE_CACHE_HIT" != "true" ]; then
+            find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
+          fi
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" -t 1 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
           ROOT="$GITHUB_WORKSPACE/engine-10068"
