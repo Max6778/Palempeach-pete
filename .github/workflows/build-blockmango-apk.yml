@@ -18,11 +18,11 @@ jobs:
       - name: Check out workflow helpers
         uses: actions/checkout@v4
 
-      - name: Set up Java 8
+      - name: Set up Java 17 for Android SDK tools
         uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: '8'
+          java-version: '17'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -93,6 +93,12 @@ jobs:
             -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/engine-10068/dev/client/Shells/Android/Blockmango/app/libs/$ANDROID_ABI"
           cmake --build app/build/cmake --target BlockMan -- -j2
           test -s "app/libs/$ANDROID_ABI/libBlockMan.so"
+
+      - name: Set up Java 8 for legacy Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
 
       - name: Assemble debug APK
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
