@@ -71,6 +71,17 @@ jobs:
           # Native shared library is built separately with CMake below.
           sed -i '/^# build libMineCraft$/,/^fi$/d' linuxBuild
           sed -i 's/\r$//' linuxBuild
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("$ROOT/engine-core/dev/engine/Src/Core/Resource/FileResourceManager.cpp")
+          text = source.read_text(encoding="utf-8-sig")
+          signature = "\tbool FileResourceManager::ResourceExistInZip("
+          start = text.index(signature)
+          body_start = text.index("{", start)
+          body_end = text.index("\n\t}", body_start)
+          text = text[:body_start + 1] + "\n\t\treturn false;\n\t}" + text[body_end + 3:]
+          source.write_text(text)
+          PY
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           # Engine core logging refers to the shared logic threading headers.
           cp "$ROOT/dev/logic/Src/Util"/UThread*.h "$ROOT/engine-core/dev/engine/Src/Core/Util/"
