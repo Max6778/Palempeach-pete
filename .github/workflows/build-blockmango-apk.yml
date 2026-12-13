@@ -141,15 +141,12 @@ jobs:
           # which Clang on Linux interprets as literal filename characters.
           find "$ROOT/engine-core" "$ROOT/dev" -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) -exec sed -i '/^[[:space:]]*#[[:space:]]*include/s|\\|/|g' {} +
           mkdir -p "$ROOT/engine-core/dev"
-          if [ ! -e "$ROOT/engine-core/dev/client" ]; then
+          if [ ! -f "$ROOT/engine-core/dev/client/curl/Android/Lib/release/$ANDROID_ABI/libcurl.a" ]; then
+            rm -rf "$ROOT/engine-core/dev/client"
             ln -s "$ROOT/dev/client" "$ROOT/engine-core/dev/client"
           fi
-          if [ ! -e "$ROOT/client" ]; then
-            ln -s "$ROOT/dev/client" "$ROOT/client"
-          fi
-          if [ ! -e "$ROOT/engine-core/client" ]; then
-            ln -s "$ROOT/dev/client" "$ROOT/engine-core/client"
-          fi
+          test -f "$ROOT/engine-core/dev/client/curl/Android/Lib/release/$ANDROID_ABI/libcurl.a"
+          ls -l "$ROOT/engine-core/dev/client/curl/Android/Lib/release/$ANDROID_ABI/libcurl.a"
           if [ "$NATIVE_CACHE_RESTORED" != "true" ]; then
             find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           fi
