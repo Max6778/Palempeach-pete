@@ -73,7 +73,10 @@ jobs:
           sed -i 's/\r$//' linuxBuild
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           # The engine core logging code includes UThread from the logic sources.
-          sed -i '/^LOCAL_C_INCLUDES += $(CORE_DIR)$/a LOCAL_C_INCLUDES += $(LOCAL_PATH)/../../../../../dev/logic/Src' "$ROOT/engine-core/dev/engine/NDKBuild/jni/Android.mk"
+          ENGINE_MK="$ROOT/engine-core/dev/engine/NDKBuild/jni/Android.mk"
+          sed -i 's/\r$//' "$ENGINE_MK"
+          sed -i '/^LOCAL_C_INCLUDES += $(CORE_DIR)$/a LOCAL_C_INCLUDES += $(LOCAL_PATH)/../../../../../dev/logic/Src' "$ENGINE_MK"
+          grep -Fq 'LOCAL_C_INCLUDES += $(LOCAL_PATH)/../../../../../dev/logic/Src' "$ENGINE_MK"
           # The Windows-authored headers use backslashes in #include paths,
           # which Clang on Linux interprets as literal filename characters.
           find "$ROOT/engine-core" "$ROOT/dev" -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) -exec sed -i '/^[[:space:]]*#[[:space:]]*include/s|\\|/|g' {} +
