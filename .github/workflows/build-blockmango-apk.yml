@@ -74,6 +74,7 @@ jobs:
           ROOT="$GITHUB_WORKSPACE/engine-10068"
           # Engine core logging refers to the shared logic threading headers.
           cp "$ROOT/dev/logic/Src/Util"/UThread*.h "$ROOT/engine-core/dev/engine/Src/Core/Util/"
+          cp "$ROOT/dev/logic/Src/Util/ChecksumUtil.h" "$ROOT/engine-core/dev/engine/Src/Core/Util/"
           mkdir -p "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits"
           cp "$ROOT/dev/logic/Src/TypeTraits/"*.h "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits/"
           cp "$ROOT/engine-core/dev/libraries/src/android/lua/"{lua.h,luaconf.h,lauxlib.h,lualib.h} "$ROOT/engine-core/dev/engine/Src/Core/"
