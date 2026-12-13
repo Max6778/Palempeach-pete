@@ -29,6 +29,11 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Install legacy NDK runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libtinfo5
+
       - name: Install Android build tools
         run: |
           sdkmanager --install \
