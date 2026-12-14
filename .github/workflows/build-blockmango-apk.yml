@@ -127,7 +127,8 @@ jobs:
               )
               path.write_text(text)
               print(f"Configured libc++ C++17: {path.relative_to(root)}")
-          PY          printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
+          PY
+          printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
           python3 - <<'PY'
           from pathlib import Path
           import os
