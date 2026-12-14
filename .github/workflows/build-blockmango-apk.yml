@@ -81,6 +81,13 @@ jobs:
           # Native shared library is built separately with CMake below.
           sed -i 's/\r$//' linuxBuild
           sed -i '/^# build libMineCraft$/,/^fi$/d' linuxBuild
+          # Gradle explicitly deletes ClothesPreview from the APK, so skip
+          # building that unrelated standalone target.
+          if ! grep -Fq "delete 'app/libs/armeabi-v7a/libClothesPreview.so'" "$ROOT/dev/client/Shells/Android/Blockmango/build.gradle"; then
+            echo "Gradle no longer excludes ClothesPreview; refusing to skip it."
+            exit 1
+          fi
+          sed -i '/^# build libClothesPreview$/,/^fi$/d' linuxBuild
           sed -i 's/-j6/-j2/g' linuxBuild
           sed -i '/^# build libGameClient$/,/^fi$/s/-j2/-j1/' linuxBuild
           ROOT="$GITHUB_WORKSPACE/engine-10068"
@@ -163,61 +170,31 @@ jobs:
           import os
           import re
           root = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068"
-          clothes_mk = root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/jni/Android.mk"
-          text = clothes_mk.read_text(encoding="utf-8-sig")
-          text = text.replace(
-              "LOCAL_STATIC_LIBRARIES := libClothes",
-              "LOCAL_STATIC_LIBRARIES := libClothes libLordCore libLordGLES2Render FreeType FreeImage Zlib Lua Zippp Zip G3log libLogic",
-          )
-          marker = "include $(CLEAR_VARS)\n\nLOCAL_MODULE    := ClothesPreview"
-          logic_module = """include $(CLEAR_VARS)
-          LOCAL_MODULE := libLogic
-          LOCAL_SRC_FILES := ../../../../../../../../dev/logic/ApkBuild/obj/local/$(TARGET_ARCH_ABI)/libLogic.a
-          include $(PREBUILT_STATIC_LIBRARY)
-
-          """
-          if "LOCAL_MODULE := libLogic" not in text:
-              if marker not in text:
-                  raise SystemExit("ClothesPreview module insertion point missing")
-              text = text.replace(marker, logic_module + marker)
-          required = ("FreeType", "FreeImage", "Zlib", "Lua", "Zippp", "Zip", "G3log", "libLogic")
-          module_text = text.split("LOCAL_MODULE    := ClothesPreview", 1)[1]
-          if any(name not in module_text for name in required):
-              raise SystemExit("ClothesPreview static dependencies are incomplete")
-          text = text.replace(
-              "LOCAL_LDFLAGS := -Wl,--hash-style=both",
-              "LOCAL_LDFLAGS := -Wl,--hash-style=both -Wl,--exclude-libs,libgcc.a -Wl,--exclude-libs,libgcc_real.a -Wl,--exclude-libs,libunwind.a",
-          )
-          clothes_mk.write_text(text)
           for path in root.rglob("Android.mk"):
               contents = path.read_text(encoding="utf-8-sig")
               contents = contents.replace(" -lgnustl_static", "")
               path.write_text(contents)
-          for path in (
-              root / "dev/client/Shells/Android/Blockmango/app/src/main/java/com/sandboxol/blockmango/EchoesRenderer.java",
-              root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/src/main/java/com/sandboxol/clothes/EchoesRenderer.java",
-          ):
-              contents = path.read_text(encoding="utf-8-sig")
-              contents = contents.replace('System.loadLibrary("gnustl_shared")', 'System.loadLibrary("c++_shared")')
-              path.write_text(contents)
+          java = root / "dev/client/Shells/Android/Blockmango/app/src/main/java/com/sandboxol/blockmango/EchoesRenderer.java"
+          contents = java.read_text(encoding="utf-8-sig")
+          contents = contents.replace('System.loadLibrary("gnustl_shared")', 'System.loadLibrary("c++_shared")')
+          java.write_text(contents)
           app_mks = list(root.rglob("Application.mk"))
           for path in app_mks:
               contents = path.read_text(encoding="utf-8-sig")
-              if not re.search(r"(?m)^APP_STL\s*:=\s*c\+\+_shared\s*$", contents):
+              if not re.search(r"(?m)^APP_STL\\s*:=\\s*c\\+\\+_shared\\s*$", contents):
                   raise SystemExit(f"Non-libc++ Android target: {path.relative_to(root)}")
               if "-std=c++11" in contents:
                   raise SystemExit(f"C++11 flag remains: {path.relative_to(root)}")
           for path in root.rglob("Android.mk"):
               contents = path.read_text(encoding="utf-8-sig")
-              if re.search(r"(?m)^\s*(?!#).*gnustl", contents):
+              if re.search(r"(?m)^\\s*(?!#).*gnustl", contents):
                   raise SystemExit(f"GNU STL reference remains: {path.relative_to(root)}")
-          for path in (
-              root / "dev/client/Shells/Android/Blockmango/app/src/main/java/com/sandboxol/blockmango/EchoesRenderer.java",
-              root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/src/main/java/com/sandboxol/clothes/EchoesRenderer.java",
-          ):
-              if 'System.loadLibrary("gnustl_shared")' in path.read_text(encoding="utf-8-sig"):
-                  raise SystemExit(f"Java still loads GNU STL: {path.relative_to(root)}")
-          print(f"Preflight passed: {len(app_mks)} Android targets use libc++/C++17.")
+          if 'System.loadLibrary("gnustl_shared")' in java.read_text(encoding="utf-8-sig"):
+              raise SystemExit("Blockmango Java still loads GNU STL")
+          gradle = root / "dev/client/Shells/Android/Blockmango/build.gradle"
+          if "delete 'app/libs/armeabi-v7a/libClothesPreview.so'" not in gradle.read_text(encoding="utf-8-sig"):
+              raise SystemExit("Cannot verify ClothesPreview is excluded from the APK")
+          print(f"Preflight passed: {len(app_mks)} Android targets use libc++/C++17; Gradle excludes ClothesPreview.")
           PY
           find "$ROOT/engine-core/dev" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) \
