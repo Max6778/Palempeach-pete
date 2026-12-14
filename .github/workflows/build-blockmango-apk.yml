@@ -158,6 +158,33 @@ jobs:
           text = text.replace("#ifndef _WIN32\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))", "#ifdef _WIN32\n#define strtoull(a,b,c) _strtoui64((a),(b),(c))")
           path.write_text(text)
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068"
+          clothes_mk = root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/jni/Android.mk"
+          text = clothes_mk.read_text(encoding="utf-8-sig")
+          text = text.replace(
+              "LOCAL_STATIC_LIBRARIES := libClothes",
+              "LOCAL_STATIC_LIBRARIES := libClothes libLordCore libLordGLES2Render Lua libLogic Raknet Cpr Zippp Zip G3log FreeType FreeImage Zlib",
+          )
+          text = text.replace(
+              "LOCAL_LDFLAGS := -Wl,--hash-style=both",
+              "LOCAL_LDFLAGS := -Wl,--hash-style=both -Wl,--exclude-libs,libgcc.a -Wl,--exclude-libs,libgcc_real.a -Wl,--exclude-libs,libunwind.a",
+          )
+          clothes_mk.write_text(text)
+          for path in root.rglob("Android.mk"):
+              contents = path.read_text(encoding="utf-8-sig")
+              contents = contents.replace(" -lgnustl_static", "")
+              path.write_text(contents)
+          for path in (
+              root / "dev/client/Shells/Android/Blockmango/app/src/main/java/com/sandboxol/blockmango/EchoesRenderer.java",
+              root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/src/main/java/com/sandboxol/clothes/EchoesRenderer.java",
+          ):
+              contents = path.read_text(encoding="utf-8-sig")
+              contents = contents.replace('System.loadLibrary("gnustl_shared")', 'System.loadLibrary("c++_shared")')
+              path.write_text(contents)
+          PY
           find "$ROOT/engine-core/dev" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) \
             -exec sed -i 's/\bregister\b//g' {} +
@@ -179,13 +206,6 @@ jobs:
           if [ -d "$ROOT/engine-core/dev/clothes" ]; then
             find "$ROOT/engine-core/dev/clothes" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           fi
-          GAMECLIENT_OBJS="$ROOT/dev/client/ApkBuild/obj/local/$ANDROID_ABI/objs/GameClient"
-          if [ -d "$GAMECLIENT_OBJS" ]; then
-            find "$GAMECLIENT_OBJS" -type f -name '*.d' -delete
-          fi
-          echo "GameClient sources: $(find "$ROOT/dev/client/Src" -type f -name '*.cpp' | wc -l)"
-          echo "Cleared cached GameClient dependency files before NDK make."
-          grep 'GAMECLIENT_SRC_FILES :=' "$ROOT/dev/client/ApkBuild/jni/Android.mk"
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
 
