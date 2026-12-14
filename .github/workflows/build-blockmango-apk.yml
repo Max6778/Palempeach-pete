@@ -184,6 +184,24 @@ jobs:
               contents = path.read_text(encoding="utf-8-sig")
               contents = contents.replace('System.loadLibrary("gnustl_shared")', 'System.loadLibrary("c++_shared")')
               path.write_text(contents)
+          app_mks = list(root.rglob("Application.mk"))
+          for path in app_mks:
+              contents = path.read_text(encoding="utf-8-sig")
+              if not re.search(r"(?m)^APP_STL\\s*:=\\s*c\\+\\+_shared\\s*$", contents):
+                  raise SystemExit(f"Non-libc++ Android target: {path.relative_to(root)}")
+              if "-std=c++11" in contents:
+                  raise SystemExit(f"C++11 flag remains: {path.relative_to(root)}")
+          for path in root.rglob("Android.mk"):
+              contents = path.read_text(encoding="utf-8-sig")
+              if re.search(r"(?m)^\\s*(?!#).*gnustl", contents):
+                  raise SystemExit(f"GNU STL reference remains: {path.relative_to(root)}")
+          for path in (
+              root / "dev/client/Shells/Android/Blockmango/app/src/main/java/com/sandboxol/blockmango/EchoesRenderer.java",
+              root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/src/main/java/com/sandboxol/clothes/EchoesRenderer.java",
+          ):
+              if 'System.loadLibrary("gnustl_shared")' in path.read_text(encoding="utf-8-sig"):
+                  raise SystemExit(f"Java still loads GNU STL: {path.relative_to(root)}")
+          print(f"Preflight passed: {len(app_mks)} Android targets use libc++/C++17.")
           PY
           find "$ROOT/engine-core/dev" "$ROOT/dev/logic/Src" "$ROOT/dev/client/Src" -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \) \
@@ -200,11 +218,6 @@ jobs:
           ls -l "$ROOT/engine-core/dev/client/curl/Android/Lib/release/$ANDROID_ABI/libcurl.a"
           if [ "$NATIVE_CACHE_RESTORED" != "true" ]; then
             find "$ROOT/engine-core" "$ROOT/dev/logic" "$ROOT/dev/client" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
-          fi
-          # ClothesPreview used GNU STL in the original archive. Its cached
-          # objects must be rebuilt after switching every target to libc++.
-          if [ -d "$ROOT/engine-core/dev/clothes" ]; then
-            find "$ROOT/engine-core/dev/clothes" -path "*/obj/local/$ANDROID_ABI" -type d -prune -exec rm -rf {} +
           fi
           set -o pipefail
           bash ./linuxBuild -i "$ANDROID_ABI" 2>&1 | tee "$GITHUB_WORKSPACE/out-native-build.log"
