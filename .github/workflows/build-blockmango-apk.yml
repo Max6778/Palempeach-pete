@@ -167,8 +167,23 @@ jobs:
           text = clothes_mk.read_text(encoding="utf-8-sig")
           text = text.replace(
               "LOCAL_STATIC_LIBRARIES := libClothes",
-              "LOCAL_STATIC_LIBRARIES := libClothes libLordCore libLordGLES2Render Lua libLogic Raknet Cpr Zippp Zip G3log FreeType FreeImage Zlib",
+              "LOCAL_STATIC_LIBRARIES := libClothes libLordCore libLordGLES2Render FreeType FreeImage Zlib Lua Zippp Zip G3log libLogic",
           )
+          marker = "include $(CLEAR_VARS)\\n\\nLOCAL_MODULE    := ClothesPreview"
+          logic_module = """include $(CLEAR_VARS)
+          LOCAL_MODULE := libLogic
+          LOCAL_SRC_FILES := ../../../../../../../../dev/logic/ApkBuild/obj/local/$(TARGET_ARCH_ABI)/libLogic.a
+          include $(PREBUILT_STATIC_LIBRARY)
+
+          """
+          if "LOCAL_MODULE := libLogic" not in text:
+              if marker not in text:
+                  raise SystemExit("ClothesPreview module insertion point missing")
+              text = text.replace(marker, logic_module + marker)
+          required = ("FreeType", "FreeImage", "Zlib", "Lua", "Zippp", "Zip", "G3log", "libLogic")
+          module_text = text.split("LOCAL_MODULE    := ClothesPreview", 1)[1]
+          if any(name not in module_text for name in required):
+              raise SystemExit("ClothesPreview static dependencies are incomplete")
           text = text.replace(
               "LOCAL_LDFLAGS := -Wl,--hash-style=both",
               "LOCAL_LDFLAGS := -Wl,--hash-style=both -Wl,--exclude-libs,libgcc.a -Wl,--exclude-libs,libgcc_real.a -Wl,--exclude-libs,libunwind.a",
