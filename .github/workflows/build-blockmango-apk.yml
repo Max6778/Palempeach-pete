@@ -161,6 +161,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import os
+          import re
           root = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068"
           clothes_mk = root / "engine-core/dev/clothes/Shells/Android/ClothesPreview/app/jni/Android.mk"
           text = clothes_mk.read_text(encoding="utf-8-sig")
@@ -187,13 +188,13 @@ jobs:
           app_mks = list(root.rglob("Application.mk"))
           for path in app_mks:
               contents = path.read_text(encoding="utf-8-sig")
-              if not re.search(r"(?m)^APP_STL\\s*:=\\s*c\\+\\+_shared\\s*$", contents):
+              if not re.search(r"(?m)^APP_STL\s*:=\s*c\+\+_shared\s*$", contents):
                   raise SystemExit(f"Non-libc++ Android target: {path.relative_to(root)}")
               if "-std=c++11" in contents:
                   raise SystemExit(f"C++11 flag remains: {path.relative_to(root)}")
           for path in root.rglob("Android.mk"):
               contents = path.read_text(encoding="utf-8-sig")
-              if re.search(r"(?m)^\\s*(?!#).*gnustl", contents):
+              if re.search(r"(?m)^\s*(?!#).*gnustl", contents):
                   raise SystemExit(f"GNU STL reference remains: {path.relative_to(root)}")
           for path in (
               root / "dev/client/Shells/Android/Blockmango/app/src/main/java/com/sandboxol/blockmango/EchoesRenderer.java",
