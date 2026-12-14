@@ -110,17 +110,24 @@ jobs:
           mkdir -p "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits"
           cp "$ROOT/dev/logic/Src/TypeTraits/"*.h "$ROOT/engine-core/dev/engine/Src/Core/TypeTraits/"
           cp "$ROOT/engine-core/dev/libraries/src/android/lua/"{lua.h,luaconf.h,lauxlib.h,lualib.h} "$ROOT/engine-core/dev/engine/Src/Core/"
-          for APP_MK in \
-            "$ROOT/engine-core/dev/libraries/ApkBuild/jni/Application.mk" \
-            "$ROOT/engine-core/dev/engine/NDKBuild/jni/Application.mk" \
-            "$ROOT/dev/logic/ApkBuild/jni/Application.mk" \
-            "$ROOT/dev/client/ApkBuild/jni/Application.mk"; do
-            sed -i 's/\r$//' "$APP_MK"
-            sed -i 's/-std=c++11/-std=c++17/g' "$APP_MK"
-            sed -i '/APP_CPPFLAGS.*-std=c++17/s/$/ -D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR/' "$APP_MK"
-            sed -i 's/APP_STL := gnustl_static/APP_STL := c++_shared/' "$APP_MK"
-          done
-          printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import os
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068"
+          for path in root.rglob("Application.mk"):
+              text = path.read_text(encoding="utf-8-sig")
+              text = text.replace("\r\n", "\n").replace("\r", "\n")
+              text = text.replace("-std=c++11", "-std=c++17")
+              text = re.sub(r"(?m)^APP_STL\s*:=.*$", "APP_STL := c++_shared", text)
+              text = re.sub(
+                  r"(?m)^(APP_CPPFLAGS\s*[:+]?=.*-std=c\+\+17[^\n]*)$",
+                  r"\1 -D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR",
+                  text,
+              )
+              path.write_text(text)
+              print(f"Configured libc++ C++17: {path.relative_to(root)}")
+          PY          printf '%s\n' '#pragma once' '#include <string_view>' > "$ROOT/engine-core/dev/engine/Src/Core/Std/string_view.h"
           python3 - <<'PY'
           from pathlib import Path
           import os
