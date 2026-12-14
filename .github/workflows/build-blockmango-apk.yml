@@ -169,7 +169,7 @@ jobs:
               "LOCAL_STATIC_LIBRARIES := libClothes",
               "LOCAL_STATIC_LIBRARIES := libClothes libLordCore libLordGLES2Render FreeType FreeImage Zlib Lua Zippp Zip G3log libLogic",
           )
-          marker = "include $(CLEAR_VARS)\\n\\nLOCAL_MODULE    := ClothesPreview"
+          marker = "include $(CLEAR_VARS)\n\nLOCAL_MODULE    := ClothesPreview"
           logic_module = """include $(CLEAR_VARS)
           LOCAL_MODULE := libLogic
           LOCAL_SRC_FILES := ../../../../../../../../dev/logic/ApkBuild/obj/local/$(TARGET_ARCH_ABI)/libLogic.a
