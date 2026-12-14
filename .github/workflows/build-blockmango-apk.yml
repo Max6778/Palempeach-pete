@@ -252,6 +252,42 @@ jobs:
         working-directory: engine-10068/dev/client/Shells/Android/Blockmango
         run: |
           export NDK17="$ANDROID_HOME/ndk/17.2.4988734"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          cmake = Path("app/CMakeLists.txt")
+          text = cmake.read_text(encoding="utf-8-sig")
+          replacements = {
+              "${CMAKE_SOURCE_DIR}/../../../../../logic/Src/World/WorldProvider.cpp": "",
+              "${CMAKE_SOURCE_DIR}/../../../../../logic/Src/World/SchematicModel.cpp":
+                  "${CMAKE_SOURCE_DIR}/../../../../../logic/Src/WorldGenerator/SchematicModel.cpp",
+              "${CMAKE_SOURCE_DIR}/../../../../../Client/Src/":
+                  "${CMAKE_SOURCE_DIR}/../../../../../client/Src/",
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit(f"Expected CMake source path not found: {old}")
+              text = text.replace(old, new)
+
+          source_block = re.search(
+              r"add_library\(BlockMan SHARED(.*?)\n\s*\)",
+              text,
+              re.DOTALL,
+          )
+          if source_block is None:
+              raise SystemExit("Could not locate BlockMan source list")
+          for relative_path in re.findall(
+              r"\$\{CMAKE_SOURCE_DIR\}/([^\s)]+)",
+              source_block.group(1),
+          ):
+              source = Path("app", relative_path)
+              if not source.is_file():
+                  raise SystemExit(f"CMake source does not exist: {source}")
+
+          cmake.write_text(text)
+          print("Validated BlockMan CMake sources against the bundled source tree.")
+          PY
           cmake -S app -B app/build/cmake \
             -DCMAKE_TOOLCHAIN_FILE="$NDK17/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI="$ANDROID_ABI" \
