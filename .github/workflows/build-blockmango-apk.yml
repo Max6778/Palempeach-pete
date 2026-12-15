@@ -297,6 +297,19 @@ jobs:
                   raise SystemExit(f"Expected CMake source path not found: {old}")
               text = text.replace(old, new)
 
+          missing_sources = [
+              "${CMAKE_SOURCE_DIR}/jni/mtp/Mtp.cpp",
+              "${CMAKE_SOURCE_DIR}/jni/mtp/tss_data_decrypt2.cpp",
+              "${CMAKE_SOURCE_DIR}/jni/mtp/crc32.c",
+              "${CMAKE_SOURCE_DIR}/../../../../Src/External/cJSON.c",
+          ]
+          source_anchor = "add_library(BlockMan SHARED\n"
+          if source_anchor not in text:
+              raise SystemExit("Could not locate BlockMan source list")
+          for source in missing_sources:
+              if source not in text:
+                  text = text.replace(source_anchor, source_anchor + f"            {source}\n", 1)
+
           source_block = re.search(
               r"add_library\(BlockMan SHARED(.*?)\n\s*\)",
               text,
@@ -347,6 +360,25 @@ jobs:
               r"(?m)^\s+fmod\s*$", text
           ):
               text = re.sub(r"(?m)^(\s+GameClient\s*)$", r"\1\n                       fmod", text, count=1)
+
+          if '"-Wl,--start-group"' not in text:
+              text, start_count = re.subn(
+                  r"(?m)^(\s+)raknet\s*$",
+                  r'\1"-Wl,--start-group"\n\1raknet',
+                  text,
+                  count=1,
+              )
+              if start_count != 1:
+                  raise SystemExit("Could not start static library link group")
+          if '"-Wl,--end-group"' not in text:
+              text, end_count = re.subn(
+                  r"(?m)^(\s+GameClient\s*)$",
+                  r'\1\n                       "-Wl,--end-group"',
+                  text,
+                  count=1,
+              )
+              if end_count != 1:
+                  raise SystemExit("Could not end static library link group")
 
           cmake.write_text(text)
           print("Validated BlockMan CMake sources against the bundled source tree.")
