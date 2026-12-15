@@ -259,6 +259,32 @@ jobs:
 
           cmake = Path("app/CMakeLists.txt")
           text = cmake.read_text(encoding="utf-8-sig")
+          if "set(CMAKE_CXX_STANDARD" not in text:
+              cmake_minimum = re.search(r"(?m)^cmake_minimum_required\(.*$", text)
+              cxx_standard = (
+                  "set(CMAKE_CXX_STANDARD 17)\n"
+                  "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n"
+                  "set(CMAKE_CXX_EXTENSIONS OFF)\n"
+              )
+              if cmake_minimum:
+                  end = cmake_minimum.end()
+                  text = text[:end] + "\n" + cxx_standard + text[end:]
+              else:
+                  text = cxx_standard + text
+
+          cpu_timer = (
+              Path(os.environ["GITHUB_WORKSPACE"])
+              / "engine-10068/engine-core/dev/engine/Src/Core/Util/CPUTimer.h"
+          )
+          cpu_timer_text = cpu_timer.read_text(encoding="utf-8-sig")
+          old_make_unique = "std::make_unique<RecordSection>()"
+          new_make_unique = "std::unique_ptr<RecordSection>(new RecordSection())"
+          if old_make_unique not in cpu_timer_text:
+              raise SystemExit("Expected CPUTimer make_unique call not found")
+          cpu_timer.write_text(
+              cpu_timer_text.replace(old_make_unique, new_make_unique)
+          )
+
           replacements = {
               "${CMAKE_SOURCE_DIR}/../../../../../logic/Src/World/WorldProvider.cpp": "",
               "${CMAKE_SOURCE_DIR}/../../../../../logic/Src/World/SchematicModel.cpp":
@@ -330,6 +356,8 @@ jobs:
             -DANDROID_ABI="$ANDROID_ABI" \
             -DANDROID_PLATFORM=android-15 \
             -DANDROID_STL=c++_shared \
+            -DCMAKE_CXX_STANDARD=17 \
+            -DCMAKE_CXX_STANDARD_REQUIRED=ON \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/engine-10068/dev/client/Shells/Android/Blockmango/app/libs/$ANDROID_ABI"
           cmake --build app/build/cmake --target BlockMan -- -j2
