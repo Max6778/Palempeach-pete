@@ -122,8 +122,8 @@ jobs:
           cp "$ROOT/engine-core/dev/libraries/src/android/lua/"{lua.h,luaconf.h,lauxlib.h,lualib.h} "$ROOT/engine-core/dev/engine/Src/Core/"
           python3 - <<'PY'
           from pathlib import Path
-          import re
           import os
+          import re
           root = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-10068"
           for path in root.rglob("Application.mk"):
               text = path.read_text(encoding="utf-8-sig")
@@ -254,6 +254,7 @@ jobs:
           export NDK17="$ANDROID_HOME/ndk/17.2.4988734"
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import re
 
           cmake = Path("app/CMakeLists.txt")
@@ -284,6 +285,42 @@ jobs:
               source = Path("app", relative_path)
               if not source.is_file():
                   raise SystemExit(f"CMake source does not exist: {source}")
+
+          fmod_root = Path(
+              "app/../../../../../../engine-core/dev/engine/Dependencies/fmod/Android"
+          )
+          if not (fmod_root / "Include/fmod.hpp").is_file():
+              raise SystemExit("Bundled Android FMOD header is missing")
+          if not (
+              fmod_root / "Lib" / os.environ["ANDROID_ABI"] / "libfmod.so"
+          ).is_file():
+              raise SystemExit("Bundled Android FMOD library is missing")
+
+          fmod_include = "${CMAKE_SOURCE_DIR}/../../../../../../engine-core/dev/engine/Dependencies/fmod/Android/Include/"
+          if fmod_include not in text:
+              include_marker = "include_directories(\n"
+              if include_marker not in text:
+                  raise SystemExit("Could not locate CMake include directories")
+              text = text.replace(
+                  include_marker,
+                  f"{include_marker}                    {fmod_include}\n",
+                  1,
+              )
+
+          fmod_library = '''add_library(fmod SHARED IMPORTED)
+          set_target_properties(fmod PROPERTIES
+              IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/../../../../../../engine-core/dev/engine/Dependencies/fmod/Android/Lib/${ANDROID_ABI}/libfmod.so"
+          )
+          '''
+          if "add_library(fmod SHARED IMPORTED)" not in text:
+              link_marker = "target_link_libraries("
+              if link_marker not in text:
+                  raise SystemExit("Could not locate BlockMan link libraries")
+              text = text.replace(link_marker, f"{fmod_library}\n{link_marker}", 1)
+          if re.search(r"(?m)^\s+GameClient\s*$", text) and not re.search(
+              r"(?m)^\s+fmod\s*$", text
+          ):
+              text = re.sub(r"(?m)^(\s+GameClient\s*)$", r"\1\n                       fmod", text, count=1)
 
           cmake.write_text(text)
           print("Validated BlockMan CMake sources against the bundled source tree.")
