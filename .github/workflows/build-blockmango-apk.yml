@@ -259,18 +259,21 @@ jobs:
 
           cmake = Path("app/CMakeLists.txt")
           text = cmake.read_text(encoding="utf-8-sig")
+          cmake_minimum = re.search(r"(?m)^cmake_minimum_required\(.*$", text)
+          if cmake_minimum is None:
+              raise SystemExit("Could not locate cmake_minimum_required")
+          if not re.search(r"(?m)^project\(", text):
+              end = cmake_minimum.end()
+              text = text[:end] + "\nproject(BlockMan)" + text[end:]
           if "set(CMAKE_CXX_STANDARD" not in text:
-              cmake_minimum = re.search(r"(?m)^cmake_minimum_required\(.*$", text)
               cxx_standard = (
                   "set(CMAKE_CXX_STANDARD 17)\n"
                   "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n"
                   "set(CMAKE_CXX_EXTENSIONS OFF)\n"
               )
-              if cmake_minimum:
-                  end = cmake_minimum.end()
-                  text = text[:end] + "\n" + cxx_standard + text[end:]
-              else:
-                  text = cxx_standard + text
+              project = re.search(r"(?m)^project\(.*$", text)
+              end = project.end() if project else cmake_minimum.end()
+              text = text[:end] + "\n" + cxx_standard + text[end:]
 
           cpu_timer = (
               Path(os.environ["GITHUB_WORKSPACE"])
@@ -383,7 +386,9 @@ jobs:
           cmake.write_text(text)
           print("Validated BlockMan CMake sources against the bundled source tree.")
           PY
-          cmake -S app -B app/build/cmake \
+          CMAKE="$ANDROID_HOME/cmake/3.10.2.4988404/bin/cmake"
+          test -x "$CMAKE"
+          "$CMAKE" -S app -B app/build/cmake \
             -DCMAKE_TOOLCHAIN_FILE="$NDK17/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI="$ANDROID_ABI" \
             -DANDROID_PLATFORM=android-15 \
@@ -392,7 +397,7 @@ jobs:
             -DCMAKE_CXX_STANDARD_REQUIRED=ON \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/engine-10068/dev/client/Shells/Android/Blockmango/app/libs/$ANDROID_ABI"
-          cmake --build app/build/cmake --target BlockMan -- -j2
+          "$CMAKE" --build app/build/cmake --target BlockMan -- -j2
           test -s "app/libs/$ANDROID_ABI/libBlockMan.so"
 
       - name: Set up Java 8 for legacy Gradle
