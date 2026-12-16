@@ -388,7 +388,7 @@ jobs:
           PY
           CMAKE="$ANDROID_HOME/cmake/3.10.2.4988404/bin/cmake"
           test -x "$CMAKE"
-          "$CMAKE" -S app -B app/build/cmake \
+          "$CMAKE" -Happ -Bapp/build/cmake \
             -DCMAKE_TOOLCHAIN_FILE="$NDK17/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI="$ANDROID_ABI" \
             -DANDROID_PLATFORM=android-15 \
